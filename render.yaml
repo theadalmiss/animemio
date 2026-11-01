@@ -1,8 +1,7 @@
 services:
   - type: web
-    name: aniarsiv-stremio
+    name: animemio
     runtime: node
-    plan: free
     buildCommand: npm install
     startCommand: npm start
-    healthCheckPath: /manifest.json
+    plan: free

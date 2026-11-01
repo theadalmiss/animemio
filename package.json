@@ -1,16 +1,1 @@
-{
-  "name": "aniarsiv-stremio",
-  "version": "0.1.0",
-  "private": true,
-  "description": "AniArsiv catalog prototype for Stremio",
-  "main": "addon.js",
-  "scripts": {
-    "start": "node addon.js"
-  },
-  "engines": {
-    "node": ">=18"
-  },
-  "dependencies": {
-    "stremio-addon-sdk": "^1.6.10"
-  }
-}
+{"name":"animemio-turkanime-archive","version":"0.2.0","private":true,"scripts":{"start":"node server.js"},"engines":{"node":">=18"}}
