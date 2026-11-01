@@ -1,0 +1,19 @@
+[
+  {
+    "id": "aniarsiv:ashita-no-joe",
+    "name": "Ashita no Joe",
+    "description": "AniArşiv anime kataloğu",
+    "poster": "",
+    "genres": [],
+    "episodes": [
+      {
+        "id": "1",
+        "title": "1. Bölüm",
+        "season": 1,
+        "number": 1,
+        "sourcePage": "https://aniarsiv.com/#/izle/ashita-no-joe-1-bolum",
+        "streams": []
+      }
+    ]
+  }
+]
