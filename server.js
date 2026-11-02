@@ -3,8 +3,9 @@ const http=require('http');
 const anime=require('./data/anime.json');
 const episodes=require('./data/episodes.json');
 const links=require('./data/links.json');
+const verifiedStreams=require('./data/verified-streams.json');
 const byId=new Map(anime.map(a=>[String(a.id),a]));
-const manifest={id:'org.aniarsiv.stremio',version:'0.3.0',name:'AnimeMio - TürkAnime Arşivi',description:'TürkAnimeTV arşivinden anime ve bölüm kataloğu. Arşivdeki kaynaklar harici oynatıcı olarak listelenir; doğrudan akışlar ayrı gösterilir.',resources:['catalog','meta','stream'],types:['series'],idPrefixes:['turkanime:','aniarsiv:'],catalogs:[{type:'series',id:'turkanime-archive',name:'TürkAnime Arşivi',extra:[{name:'search',isRequired:false},{name:'skip',isRequired:false}]}]};
+const manifest={id:'org.aniarsiv.stremio',version:'0.4.0',name:'AnimeMio - TürkAnime Arşivi',description:'TürkAnimeTV anime ve bölüm kataloğu; doğrulanmış doğrudan video akışları Stremio içinde oynatılır.',resources:['catalog','meta','stream'],types:['series'],idPrefixes:['turkanime:','aniarsiv:'],catalogs:[{type:'series',id:'turkanime-archive',name:'TürkAnime Arşivi',extra:[{name:'search',isRequired:false},{name:'skip',isRequired:false}]}]};
 function send(res,data,status=200){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Origin':'*','Cache-Control':'public, max-age=300'});res.end(JSON.stringify(data));}
 function metaBase(a){return {id:'turkanime:'+a.id,type:'series',name:a.baslik,poster:a.poster_url||undefined,description:a.summary||undefined,releaseInfo:a.year?String(a.year):undefined,genres:a.genres||[]};}
 function numberOfEpisode(slug,index){let m=slug.match(/-(\d+)-bolum(?:$|-)/i);return m?Number(m[1]):index+1;}
@@ -16,14 +17,29 @@ m=path.match(/^\/stream\/series\/turkanime:(\d+):(\d+)\.json$/);if(m){
  if(!episode)return send(res,{streams:[]});
  const sources=links[aid+'|'+episode[0]]||[];
  const streams=[];const seen=new Set();
- for(const [player,link] of sources){
-  if(seen.has(link))continue;seen.add(link);
-  let parsed;try{parsed=new URL(link)}catch{continue}
-  if(parsed.protocol!=='https:'&&parsed.protocol!=='http:')continue;
-  const direct=/\.(mp4|m3u8)(?:$|[?#])/i.test(parsed.pathname+parsed.search);
-  if(direct){streams.push({name:'AnimeMio • '+player,title:player+' • Doğrudan akış (doğrulanmadı)',url:link});}
-  else {streams.push({name:'AnimeMio • '+player,title:player+' • Harici oynatıcı',externalUrl:link});}
-  if(streams.length>=40)break;
+ function addStream(name,link,verified=false){
+  let parsed;try{parsed=new URL(link)}catch{return}
+  if(parsed.protocol!=='https:'&&parsed.protocol!=='http:')return;
+  if(seen.has(link))return;seen.add(link);
+  const isMedia=/\.(mp4|m3u8|webm|mkv)(?:$|[?#])/i.test(parsed.pathname+parsed.search);
+  if(!isMedia)return;
+  streams.push({name:'AnimeMio • '+name,title:name+(verified?' • Doğrulanmış':' • Doğrudan medya (test edilmedi)'),url:link,behaviorHints:{notWebReady:!(/\.mp4$/i.test(parsed.pathname))}});
+ }
+ // Only URLs explicitly supplied as playable media are offered to the native player.
+ // A web embed URL cannot be turned into a native video stream by renaming its field.
+ for(const item of (verifiedStreams[aid+'|'+episode[0]]||[])){
+  if(item && typeof item.url==='string')addStream(item.name||'Video',item.url,true);
+ }
+ for(const [player,link] of sources){addStream(player,link,false);if(streams.length>=40)break;}
+ // Keep the original external player links as an optional fallback.
+ if(process.env.SHOW_EXTERNAL_LINKS!=='false'){
+  for(const [player,link] of sources){
+   if(streams.length>=40)break;
+   let parsed;try{parsed=new URL(link)}catch{continue}
+   if(!['http:','https:'].includes(parsed.protocol)||seen.has(link))continue;
+   seen.add(link);
+   streams.push({name:'AnimeMio • '+player,title:player+' • Harici web oynatıcı',externalUrl:link});
+  }
  }
  return send(res,{streams});
 }return send(res,{error:'Not found'},404);
